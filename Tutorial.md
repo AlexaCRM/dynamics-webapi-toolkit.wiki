@@ -34,6 +34,8 @@ $client = \AlexaCRM\WebAPI\ClientFactory::createOnlineClient(
 );
 ```
 
+`ClientFactory::createOnlineClient()` accepts an optional fourth argument. The method expects a map with `logger` and `cachePool` keys which hold as values PSR-3 compliant logger and PSR-6 compliant cache adapter correspondingly.
+
 The library follows the lazy initialization pattern and doesn't actually validate the connection at client initialization time. To see how to handle errors, see below.
 
 ## Manual creation
