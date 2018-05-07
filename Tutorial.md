@@ -35,3 +35,41 @@ $client = \AlexaCRM\WebAPI\ClientFactory::createOnlineClient(
 ```
 
 The library follows the lazy initialization pattern and doesn't actually validate the connection at client initialization time. To see how to handle errors, see below.
+
+## Manual creation
+
+Sometimes you may want to create all necessary objects yourself. The first step is to create a `Settings` object. For online deployments, use `OnlineSettings`.
+
+```php
+$settings = new \AlexaCRM\WebAPI\OData\OnlineSettings();
+$settings->instanceURI = 'https://contoso.crm.dynamics.com';
+$settings->applicationID = '00000000-0000-0000-0000-000000000000';
+$settings->applicationSecret = 'Application Secret';
+```
+
+You can optionally supply a PSR-3 compliant logger.
+
+```php
+$settings->setLogger( $logger );
+```
+
+You can optionally supply a PSR-6 compliant cache adapter.
+
+```php
+$settings->cachePool = $cacheAdapter;
+```
+
+By default, the HTTP client used by the library verifies SSL certificates against the local CA certificate bundle. If it is broken, like as what happens often on development environments in Windows and OS X, you can either supply a valid CA bundle or disable verification.
+
+```php
+$settings->caBundle = false;
+$settings->caBundle = '/path/to/ca-bundle.crt';
+```
+
+The default Web API version which the plugin connects to is `8.2`. It is the minimal tested Web API version as well. (Although not tested, it might very well work with earlier versions, perhaps with some limitations.)
+
+If you need to change the API version, it is also configured in the Settings object:
+
+```php
+$settings->apiVersion = '9.0';
+```
