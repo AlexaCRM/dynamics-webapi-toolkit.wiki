@@ -222,3 +222,27 @@ $contact['parentcustomerid'] = new \AlexaCRM\Xrm\EntityReference( 'contact', '00
 
 $client->Update( $contact );
 ```
+
+# Executing actions and functions
+
+At this point, calling `Client::Execute()` will throw an exception saying "Execute request not implemented". To execute actions and functions, you will need to use the underlying OData helper client which is accessed via `Client::getClient()` method.
+
+## Actions
+
+Actions can be invoked via `OData\Client::executeAction()` method. Only the first argument, `$actionName`, is required. Specify action parameters in the second argument. If the action is bound, third and fourth optional arguments specify the collection name and record ID.
+
+The return value is given without the OData context annotation.
+
+## Functions
+
+Functions can be invoked via `OData::executeFunction()` method. Only the first argument, `$functionName`, is required. Specify function parameters in the second argument. If the function is bound, third and fourth optional arguments specify the collection name and record ID.
+
+The return value is given without the OData context annotation.
+
+# Advanced OData usage
+
+If you want to construct an advanced OData query, you will need to use the HTTP client and query the data directly. The HTTP client is available via `OData\Client::getHttpClient()`, and `OData\Client` is available via `Client::getClient()`.
+
+The data retrieved is not unmarshalled into Entity objects and for the time being you're on your own in this regard.
+
+Have fun!
