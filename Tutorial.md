@@ -103,3 +103,67 @@ $client = new \AlexaCRM\WebAPI\Client( $odataClient );
 ```
 
 After this step, the client is ready to make requests to Dynamics 365 Web API.
+
+# Making CRUD requests
+
+## Create a record
+
+To create a new record in CRM, make an Entity object and pass it to the `Client::Create()` method.
+
+```php
+$contact = new \AlexaCRM\Xrm\Entity( 'contact' );
+$contact['firstname'] = 'Nancy';
+$contact['lastname'] = 'Anderson';
+$contact['emailaddress1'] = 'someone_c@example.com';
+
+$contactId = $client->Create( $contact );
+```
+
+## Retrieve a record
+
+To retrieve a record, you need to specify its entity name, entity ID and a column set. Although you can retrieve all columns, it is strongly advised to select only necessary attributes for performance reasons, both at CRM and client side.
+
+```php
+$retrievedContact = $client->Retrieve( 'contact', $contactId, new \AlexaCRM\Xrm\ColumnSet( [ 'fullname', 'emailaddress1' ] );
+```
+
+To retrieve all columns:
+
+```php
+new \AlexaCRM\Xrm\ColumnSet( true )
+```
+
+## Retrieve multiple records
+
+`Client::RetrieveMultiple()` is used to retrieve multiple records from Dynamics 365. It supports `FetchExpression` and `QueryByAttribute`. `QueryExpression` is not currently supported. For advanced OData queries in Web API see below.
+
+`Client::RetrieveMultiple()` returns an `EntityCollection`.
+
+### Fetching records via `FetchExpression`
+
+Querying data with FetchXML is pretty straightforward. Use `FetchExpression` and supply a stringt with a FetchXML query.
+
+```php
+$fetchXML = <<<FETCHXML
+<fetch mapping="logical"> 
+    <entity name="contact">
+        <attribute name="accountid" /> 
+        <attribute name="fullname" /> 
+        <attribute name="emailaddress1" />
+    </entity>
+</fetch>
+FETCHXML;
+
+$fetchExpression = new \AlexaCRM\Xrm\Query\FetchExpression( $fetchXML );
+$collection = $client->RetrieveMultiple( $fetchExpression );
+```
+
+### Fetching records via `QueryByAttribute`
+
+```php
+$query = new \AlexaCRM\Xrm\Query\QueryByAttribute( 'contact' );
+$query->AddAttributeValue( 'lastname', 'Example' );
+$query->AddOrder( 'firstname', \AlexaCRM\Xrm\Query\OrderType::Descending() );
+$query->ColumnSet = new \AlexaCRM\Xrm\ColumnSet( [ 'fullname', 'emailaddress1' ] );
+$collection = $client->RetrieveMultiple( $query );
+```
