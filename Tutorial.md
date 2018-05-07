@@ -38,7 +38,11 @@ The library follows the lazy initialization pattern and doesn't actually validat
 
 ## Manual creation
 
-Sometimes you may want to create all necessary objects yourself. The first step is to create a `Settings` object. For online deployments, use `OnlineSettings`.
+Sometimes you may want to create all necessary objects yourself. One case when this is useful is when you need to specify extra options in the client settings.
+
+### Settings
+
+The first step is to create a `Settings` object. For online deployments, use `OnlineSettings`.
 
 ```php
 $settings = new \AlexaCRM\WebAPI\OData\OnlineSettings();
@@ -73,3 +77,29 @@ If you need to change the API version, it is also configured in the Settings obj
 ```php
 $settings->apiVersion = '9.0';
 ```
+
+### Authentication Middleware
+
+The authentication process kicks in when the request is being made. For Online deployments, that means receiving an access token from Azure AD and putting it into the `Authorization` header of the request.
+
+```php
+$middleware = new \AlexaCRM\WebAPI\OData\OnlineAuthMiddleware( $settings );
+```
+
+### OData Client
+
+Under the hood works a helper object that creates OData-compliant requests to the service endpoint. It consumes the Settings and AuthMiddlewareInterface objects.
+
+```php
+$odataClient = new \AlexaCRM\WebAPI\OData\Client( $settings, $middleware );
+```
+
+### Web API Client
+
+The Web API Client class is compatible with IOrganizationService from the CRM SDK. To create one, you need to provide the OData client created earlier.
+
+```php
+$client = new \AlexaCRM\WebAPI\Client( $odataClient );
+```
+
+After this step, the client is ready to make requests to Dynamics 365 Web API.
