@@ -167,3 +167,56 @@ $query->AddOrder( 'firstname', \AlexaCRM\Xrm\Query\OrderType::Descending() );
 $query->ColumnSet = new \AlexaCRM\Xrm\ColumnSet( [ 'fullname', 'emailaddress1' ] );
 $collection = $client->RetrieveMultiple( $query );
 ```
+
+## Update a record
+
+```php
+$record = new \AlexaCRM\Xrm\Entity( 'contact', '00000000-0000-0000-0000-000000000000' );
+$record['emailaddress1'] = 'test@example.com';
+$client->Update( $record );
+```
+
+## Delete a record
+
+```php
+$client->Delete( 'contact', '00000000-0000-0000-0000-000000000000' );
+```
+
+# Associating records
+
+You can associate/disassociate records in two different ways: in a separate request (`Associate` and `Disassociate`) and during `Create`/`Update`.
+
+## `Associate` and `Disassociate` in a separate request
+
+The example given below will associate the account record with three contact records by setting `contact[parentcustomerid]` lookup (Customer) attribute to the corresponding account lookup value.
+
+```php
+$client->Associate(
+    'account',
+    '00000000-0000-0000-0000-000000000009',
+    new \AlexaCRM\Xrm\Relationship( 'contact_customer_accounts' ),
+    [
+        new \AlexaCRM\Xrm\EntityReference( 'contact', '00000000-0000-0000-0000-000000000001' ),
+        new \AlexaCRM\Xrm\EntityReference( 'contact', '00000000-0000-0000-0000-000000000002' ),
+        new \AlexaCRM\Xrm\EntityReference( 'contact', '00000000-0000-0000-0000-000000000003' ),
+    ]
+);
+```
+
+`Client::Associate()` and `Client::Disassociate()` have the same signature.
+
+## Associate records on create/update
+
+Dynamics 365 Web API allows you making associations between records during create/update request. When you prepare such a request, you need to know the corresponding navigation property for the given entity. In addition, lookup values with multiple targets like Customer lookups, require specifying different navigation properties for different entities (accounts and contacts for the Customer type).
+
+This library does the heavy-lifting for you:
+
+```php
+$contact = \AlexaCRM\Xrm\Entity( 'contact', '00000000-0000-0000-0000-000000000001' );
+
+$contact['parentcustomerid'] = new \AlexaCRM\Xrm\EntityReference( 'account', '00000000-0000-0000-0000-000000000009' );
+// or
+$contact['parentcustomerid'] = new \AlexaCRM\Xrm\EntityReference( 'contact', '00000000-0000-0000-0000-000000000002' );
+
+$client->Update( $contact );
+```
