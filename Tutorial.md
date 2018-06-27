@@ -1,5 +1,7 @@
 On this page you can find a few samples of code using this toolkit.
 
+Namespace `\AlexaCRM\WebAPI` is assumed by default in text. Code listings try to use fully-qualified class names.
+
 # Including Composer autoloader
 
 Before you start using this library, you need to install it via Composer and include the generated autoloader into your application.
@@ -10,11 +12,11 @@ require_once 'vendor/autoload.php';
 
 # Creating the client instance
 
-The library exposes a public API which includes an IOrganizationService-compatible Client. There are a few options to create a new instance of the client.
+The library exposes a public API which includes an IOrganizationService-compatible `Client`. There are a few options to create a new instance of the client.
 
 ## Use `ClientFactory`
 
-`ClientFactory` provides a simple way to instantiate a new `Client` with all dependencies in place. As Dynamics 365 (online) is currently the only supported type of deployment, `ClientFactory` contains only one static method, `ClientFactory::createOnlineClient`. For IFD and On-Premises support please refer to Roadmap.
+`ClientFactory` provides a simple way to instantiate a new `Client` with all dependencies in place. As Dynamics 365 (online) is currently the only supported type of deployment, `ClientFactory` contains only one static method, `ClientFactory::createOnlineClient`. For IFD and On-Premises support please refer to [Roadmap](https://github.com/AlexaCRM/dynamics-webapi-toolkit/projects/1).
 
 The minimal set of values you need to connect to Dynamics 365 Online is as follows:
 
@@ -24,7 +26,7 @@ The minimal set of values you need to connect to Dynamics 365 Online is as follo
 
 Read [this article](http://www.wrapcode.com/server-authentication-dynamics-crm/) ([archive](http://archive.is/VYu4M)) to understand how to register a new app in Azure Active Directory and associate it with an application user in Dynamics 365.
 
-Once you have all three items, it's time to create a new client:
+Once you have all three items, it's time to create the client:
 
 ```php
 $client = \AlexaCRM\WebAPI\ClientFactory::createOnlineClient(
@@ -44,7 +46,7 @@ Sometimes you may want to create all necessary objects yourself. One case when t
 
 ### Settings
 
-The first step is to create a `Settings` object. For online deployments, use `OnlineSettings`.
+The first step is to create an `OData\Settings` object. For online deployments, use `OData\OnlineSettings`.
 
 ```php
 $settings = new \AlexaCRM\WebAPI\OData\OnlineSettings();
@@ -82,15 +84,17 @@ $settings->apiVersion = '9.0';
 
 ### Authentication Middleware
 
-The authentication process kicks in when the request is being made. For Online deployments, that means receiving an access token from Azure AD and putting it into the `Authorization` header of the request.
+The authentication process kicks in when the request is being made. For Online deployments, that means receiving a new access token from Azure AD and putting it into the `Authorization` header of the request.
 
 ```php
 $middleware = new \AlexaCRM\WebAPI\OData\OnlineAuthMiddleware( $settings );
 ```
 
+If a valid PSR-6 cache adapter is supplied, the token will be cached for the duration of its TTL.
+
 ### OData Client
 
-Under the hood works a helper object that creates OData-compliant requests to the service endpoint. It consumes the Settings and AuthMiddlewareInterface objects.
+Under the hood works a helper object that creates OData-compliant requests to the service endpoint. It consumes the `OData\Settings` and `OData\AuthMiddlewareInterface` objects.
 
 ```php
 $odataClient = new \AlexaCRM\WebAPI\OData\Client( $settings, $middleware );
@@ -98,7 +102,7 @@ $odataClient = new \AlexaCRM\WebAPI\OData\Client( $settings, $middleware );
 
 ### Web API Client
 
-The Web API Client class is compatible with IOrganizationService from the CRM SDK. To create one, you need to provide the OData client created earlier.
+The Web API `Client` class is compatible with `IOrganizationService` from the CRM SDK. To create one, you need to provide the OData client created earlier.
 
 ```php
 $client = new \AlexaCRM\WebAPI\Client( $odataClient );
@@ -139,7 +143,7 @@ new \AlexaCRM\Xrm\ColumnSet( true )
 
 `Client::RetrieveMultiple()` is used to retrieve multiple records from Dynamics 365. It supports `FetchExpression` and `QueryByAttribute`. `QueryExpression` is not currently supported. For advanced OData queries in Web API see below.
 
-`Client::RetrieveMultiple()` returns an `EntityCollection`.
+`Client::RetrieveMultiple()` returns an `\AlexaCRM\Xrm\EntityCollection` instance.
 
 ### Fetching records via `FetchExpression`
 
@@ -160,6 +164,37 @@ $fetchExpression = new \AlexaCRM\Xrm\Query\FetchExpression( $fetchXML );
 $collection = $client->RetrieveMultiple( $fetchExpression );
 ```
 
+#### Pagination support
+
+To enable pagination, add the `count` integer attribute to the `fetch` element of the query. On consecutive requests, add the page number and the paging cookie to the `fetch` element as well. `MoreRecords` in the returned `EntityCollection` will tell whether there are more pages to retrieve, and `PagingCookie` will contain the paging cookie string.
+
+```php
+$fetchXML = <<<FETCHXML
+<fetch mapping="logical" count="10" paging-cookie="%s" page="%d">
+    <entity name="contact">
+        <attribute name="fullname"/>
+        <attribute name="emailaddress1"/>
+    </entity>
+</fetch>
+FETCHXML;
+
+$page = 1;
+$query = new \AlexaCRM\Xrm\Query\FetchExpression( sprintf( $fetchXML, '', $page ) );
+
+$result = $client->RetrieveMultiple( $query );
+foreach ( $result->Entities as $contact ) {
+    printf( "%s <%s>\n", $contact['fullname'], $contact['emailaddress1'] );
+}
+
+while ( $result->MoreRecords ) {
+    $query->Query = sprintf( $fetchXML, htmlentities( $result->PagingCookie, ENT_COMPAT | ENT_XML1 ), ++$page );
+    $result = $client->RetrieveMultiple( $query );
+    foreach ( $result->Entities as $contact ) {
+        printf( "%s <%s>\n", $contact['fullname'], $contact['emailaddress1'] );
+    }
+}
+```
+
 ### Fetching records via `QueryByAttribute`
 
 ```php
@@ -168,6 +203,33 @@ $query->AddAttributeValue( 'lastname', 'Example' );
 $query->AddOrder( 'firstname', \AlexaCRM\Xrm\Query\OrderType::Descending() );
 $query->ColumnSet = new \AlexaCRM\Xrm\ColumnSet( [ 'fullname', 'emailaddress1' ] );
 $collection = $client->RetrieveMultiple( $query );
+```
+
+#### Pagination support
+
+To enable pagination, specify the `PageInfo` property of the `QueryByAttribute` instance with `\AlexaCRM\Xrm\Query\PagingInfo` as value. On consecutive requests, copy the value of `PagingCookie` from the returned `EntityCollection` to the `PagingInfo` object (`PageInfo` property of `QueryByAttribute`). `MoreRecords` in the returned `EntityCollection` will tell whether there are more pages to retrieve, and `PagingCookie` will contain the paging cookie string.
+
+```php
+$pagingInfo = new \AlexaCRM\Xrm\Query\PagingInfo();
+$pagingInfo->Count = 10;
+
+$query = new QueryByAttribute( 'contact' );
+$query->ColumnSet = new \AlexaCRM\Xrm\ColumnSet( [ 'fullname', 'emailaddress1'] );
+$query->AddOrder( 'lastname', \AlexaCRM\Xrm\Query\OrderType::Ascending() );
+$query->PageInfo = $pagingInfo;
+
+$result = $client->RetrieveMultiple( $query );
+
+foreach ( $result->Entities as $contact ) {
+    printf( "%s <%s>\n", $contact['fullname'], $contact['emailaddress1'] );
+}
+while ( $result->MoreRecords ) {
+    $pagingInfo->PagingCookie = $result->PagingCookie;
+    $result = $client->RetrieveMultiple( $query );
+    foreach ( $result->Entities as $contact ) {
+        printf( "%s <%s>\n", $contact['fullname'], $contact['emailaddress1'] );
+    }
+}
 ```
 
 ## Update a record
@@ -235,7 +297,7 @@ The return value is given without the OData context annotation.
 
 ## Functions
 
-Functions can be invoked via `OData::executeFunction()` method. Only the first argument, `$functionName`, is required. Specify function parameters in the second argument. If the function is bound, third and fourth optional arguments specify the collection name and record ID.
+Functions can be invoked via `OData\Client::executeFunction()` method. Only the first argument, `$functionName`, is required. Specify function parameters in the second argument. If the function is bound, third and fourth optional arguments specify the collection name and record ID.
 
 The return value is given without the OData context annotation.
 
@@ -243,6 +305,6 @@ The return value is given without the OData context annotation.
 
 If you want to construct an advanced OData query, you will need to use the HTTP client and query the data directly. The HTTP client is available via `OData\Client::getHttpClient()`, and `OData\Client` is available via `Client::getClient()`.
 
-The data retrieved is not unmarshalled into Entity objects and for the time being you're on your own in this regard.
+The data retrieved is not deserialized into Entity objects. To achieve that, sue `
 
 Have fun!
