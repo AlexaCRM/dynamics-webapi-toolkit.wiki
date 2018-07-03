@@ -18,13 +18,13 @@ The library exposes a public API which includes an IOrganizationService-compatib
 
 `ClientFactory` provides a simple way to instantiate a new `Client` with all dependencies in place. As Dynamics 365 (online) is currently the only supported type of deployment, `ClientFactory` contains only one static method, `ClientFactory::createOnlineClient`. For IFD and On-Premises support please refer to [Roadmap](https://github.com/AlexaCRM/dynamics-webapi-toolkit/projects/1).
 
+The toolkit uses server-to-server authentication and application users supported by Dynamics 365. Read the walkthroughs how to [register your application on Azure AD](https://docs.microsoft.com/en-us/dynamics365/customer-engagement/developer/walkthrough-multi-tenant-server-server-authentication#register-your-application-on-azure-ad) and how to [create a Dynamics 365 application user](https://docs.microsoft.com/en-us/dynamics365/customer-engagement/developer/use-multi-tenant-server-server-authentication#manually-create-a-includepncrm2016shortestincludespn-crm-2016-shortestmd-application-user).
+
 The minimal set of values you need to connect to Dynamics 365 Online is as follows:
 
 - Organization URI, e.g. `https://contoso.crm.dynamics.com`
 - Application ID - identifies the Azure AD application registration associated with your Dynamics 365 organization
 - Application Secret - a password generated in Settings / API Access / Keys section of your Azure AD application registration
-
-Read [this article](http://www.wrapcode.com/server-authentication-dynamics-crm/) ([archive](http://archive.is/VYu4M)) to understand how to register a new app in Azure Active Directory and associate it with an application user in Dynamics 365.
 
 Once you have all three items, it's time to create the client:
 
@@ -305,6 +305,6 @@ The return value is given without the OData context annotation.
 
 If you want to construct an advanced OData query, you will need to use the HTTP client and query the data directly. The HTTP client is available via `OData\Client::getHttpClient()`, and `OData\Client` is available via `Client::getClient()`.
 
-The data retrieved is not deserialized into Entity objects. To achieve that, sue `
+Note: The data retrieved is not deserialized into Entity objects. 
 
 Have fun!
