@@ -276,13 +276,23 @@ Dynamics 365 Web API allows you making associations between records during creat
 This library does the heavy-lifting for you:
 
 ```php
-$contact = \AlexaCRM\Xrm\Entity( 'contact', '00000000-0000-0000-0000-000000000001' );
+$contact = new \AlexaCRM\Xrm\Entity( 'contact', '00000000-0000-0000-0000-000000000001' );
 
 $contact['parentcustomerid'] = new \AlexaCRM\Xrm\EntityReference( 'account', '00000000-0000-0000-0000-000000000009' );
 // or
 $contact['parentcustomerid'] = new \AlexaCRM\Xrm\EntityReference( 'contact', '00000000-0000-0000-0000-000000000002' );
 
 $client->Update( $contact );
+```
+
+## Disassociate records on update
+
+Similar to associating, you can disassociate records in one-to-many relationships during the update request. Simply set the attribute to `NULL` to remove the association.
+
+```php
+$account = new \AlexaCRM\Xrm\Entity( 'account', '00000000-0000-0000-0000-000000000002' );
+$account['primarycontactid'] = null;
+$client->Update( $account );
 ```
 
 # Executing actions and functions
