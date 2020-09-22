@@ -70,16 +70,17 @@ $settings->cachePool = $cacheAdapter;
 By default, the HTTP client used by the library verifies SSL certificates against the local CA certificate bundle. If it is broken, like as what happens often on development environments in Windows and OS X, you can either supply a valid CA bundle or disable verification.
 
 ```php
-$settings->caBundle = false;
-$settings->caBundle = '/path/to/ca-bundle.crt';
+$settings->caBundlePath = '/path/to/ca-bundle.crt';
+// or
+$settings->tlsVerifyPeers = false;
 ```
 
-The default Web API version which the plugin connects to is `8.2`. It is the minimal tested Web API version as well. (Although not tested, it might very well work with earlier versions, perhaps with some limitations.)
+The default Web API version which the plugin connects to is `9.0`. It is the minimal tested Web API version as well. (Although not tested, it might very well work with earlier versions, perhaps with some limitations.)
 
 If you need to change the API version, it is also configured in the Settings object:
 
 ```php
-$settings->apiVersion = '9.0';
+$settings->apiVersion = '9.1';
 ```
 
 ### Authentication Middleware
